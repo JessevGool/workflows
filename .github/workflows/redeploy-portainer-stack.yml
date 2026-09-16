@@ -144,9 +144,6 @@ jobs:
 
             RESPONSE=$(curl "${CURL_ARGS[@]}")
 
-            echo "Create response:"
-            echo "$RESPONSE"
-
             if echo "$RESPONSE" | jq -e 'has("message") or has("details")' > /dev/null; then
               echo "Portainer returned an error while creating the stack."
               exit 1
@@ -169,9 +166,6 @@ jobs:
               -H "Content-Type: application/json" \
               "https://$PORTAINER_HOST_IP/api/stacks/$STACK_ID?endpointId=$ENDPOINT_ID" \
               -d "$UPDATE_PAYLOAD")
-
-            echo "Update response:"
-            echo "$RESPONSE"
 
             if echo "$RESPONSE" | jq -e 'has("message") or has("details")' > /dev/null; then
               echo "Portainer returned an error while updating the stack."
