@@ -52,6 +52,9 @@ on:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
 
     env:
       REGISTRY: ${{ inputs.registry }}
@@ -164,22 +167,20 @@ jobs:
             --username "${{ secrets.REGISTRY_USERNAME }}" \
             --password-stdin
 
-      - name: Build and push version tag
+      - name: Build and push image tags
         run: |
+          TAG_ARGS=(
+            -t "${REGISTRY}/${IMAGE_NAME}:${{ steps.version.outputs.next_version }}"
+          )
+          if [ "${{ inputs.push_latest }}" = "true" ]; then
+            TAG_ARGS+=( -t "${REGISTRY}/${IMAGE_NAME}:latest" )
+          fi
           docker buildx build \
             --platform "${PLATFORMS}" \
             -f "${DOCKERFILE}" \
-            -t "${REGISTRY}/${IMAGE_NAME}:${{ steps.version.outputs.next_version }}" \
-            --push \
-            "${CONTEXT}"
-
-      - name: Build and push latest tag
-        if: ${{ inputs.push_latest }}
-        run: |
-          docker buildx build \
-            --platform "${PLATFORMS}" \
-            -f "${DOCKERFILE}" \
-            -t "${REGISTRY}/${IMAGE_NAME}:latest" \
+            "${TAG_ARGS[@]}" \
+            --cache-from "type=gha,scope=${APP_NAME}" \
+            --cache-to "type=gha,mode=max,scope=${APP_NAME}" \
             --push \
             "${CONTEXT}"
 
